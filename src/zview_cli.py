@@ -51,6 +51,10 @@ def main():
         "--log-file",
         help="Specify the log file name when logging is enabled.",
     )
+    arg_parser.add_argument(
+        "--log-period",
+        help="Period between log entries in seconds.",
+    )
 
     args = arg_parser.parse_args()
 
@@ -58,6 +62,9 @@ def main():
 
     if args.log_file and not args.logger:
         arg_parser.error("--log-file requires --logger to be set.")
+
+    if args.log_period and not args.logger:
+        arg_parser.error("--log-period requires --logger to be set.")
 
     with scrapper_cls(args.runner_target) as meta_scraper:
         z_scraper = ZScraper(meta_scraper, args.elf_file)
@@ -70,7 +77,8 @@ def main():
         if args.logger:
             logger_file = args.log_file if args.log_file else "zview.log"
             logger = Logger(logger_file)
-            logger.start(z_scraper, 2)
+            logger.start(z_scraper, float(args.log_period)
+                         if args.log_period else 1.0)
         curses.wrapper(tui_run, z_scraper, args.period)
 
 
