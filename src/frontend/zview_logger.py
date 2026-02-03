@@ -99,3 +99,7 @@ class Logger:
 
         self.thread = threading.Thread(target=self._run_loop, daemon=True)
         self.thread.start()
+
+    def stop(self):
+        self.stop_event.set()
+        self.scraper.finish_polling_thread()
