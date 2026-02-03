@@ -6,6 +6,7 @@ from backend.z_scraper import (
     PyOCDScraper,
     ZScraper,
 )
+from frontend.zview_logger import Logger
 from frontend.zview_tui import tui_run
 
 
@@ -40,10 +41,23 @@ def main():
         type=float,
         help="Minimum period to update system information.",
     )
+    arg_parser.add_argument(
+        "--logger",
+        help="Enable dumping of runtime logs to a file. If no file is"
+        + "specified, logs will be saved to 'zview.log'.",
+        action="store_true",
+    )
+    arg_parser.add_argument(
+        "--log-file",
+        help="Specify the log file name when logging is enabled.",
+    )
 
     args = arg_parser.parse_args()
 
     scrapper_cls = PyOCDScraper if args.runner != "jlink" else JLinkScraper
+
+    if args.log_file and not args.logger:
+        arg_parser.error("--log-file requires --logger to be set.")
 
     with scrapper_cls(args.runner_target) as meta_scraper:
         z_scraper = ZScraper(meta_scraper, args.elf_file)
@@ -53,7 +67,10 @@ def main():
             print("NO cpu stats available (CONFIG_THREAD_RUNTIME_STATS=n)")
         if not z_scraper.has_heaps:
             print("NO heap stats available (CONFIG_SYS_HEAP_RUNTIME_STATS=n)")
-
+        if args.logger:
+            logger_file = args.log_file if args.log_file else "zview.log"
+            logger = Logger(logger_file)
+            logger.start(z_scraper, 2)
         curses.wrapper(tui_run, z_scraper, args.period)
 
 
